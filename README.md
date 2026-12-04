@@ -112,7 +112,7 @@ hook 自体も配達経路の一つなので、同じように止まりえます
 
 ## 経緯
 
-- 記事: システムプロンプトが 96 日届いていなかった話(記事のリンク)
+- 記事: [Claude Code の --resume で、システムプロンプトが 96 日届いていなかった話](https://zenn.dev/nopposan/articles/2ec989036e714f)(Zenn)
 - 論文: https://doi.org/10.5281/zenodo.24841126
 
 ## ライセンス
