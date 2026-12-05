@@ -1,0 +1,29 @@
+{
+  "description": "prompt-delivery-canary: SessionStart asks for the ANCHOR line, PreCompact keeps the anchor version in the summary, PostCompact logs the summary length.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|compact",
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/session_start_canary.sh\"" }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "manual|auto",
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/pre_compact_recite.sh\"" }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "matcher": "manual|auto",
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/post_compact_check.sh\"" }
+        ]
+      }
+    ]
+  }
+}

@@ -8,6 +8,28 @@
 
 動作確認環境: Claude Code 2.1.332 で確認。PostCompact などの hook は古いバージョンには無い場合がある。
 
+原則はエージェントに依存しないが、この検証器は Claude Code 用。ほかのエージェント向けのアダプタは Issue で相談歓迎。
+
+## 導入(プラグイン)
+
+```bash
+claude plugin marketplace add NoppoSan/prompt-delivery-canary
+claude plugin install prompt-delivery-canary@prompt-delivery-canary
+```
+
+3 つの hook(SessionStart・PreCompact・PostCompact)が有効になり、導入と故障の切り分けを手伝うスキル `/prompt-delivery-canary:canary-doctor` が入ります。照合をするのは hook と `bin/check_canary.sh` で、スキルは判定をしません。既定ではユーザー全体(user scope)に入ります。一つのプロジェクトだけで使うなら `--scope project` を付けます。
+
+入れた後に、仕様アンカーを書いて環境変数 `SPEC_ANCHOR` で場所を教えます(下の「使い方」の 2・3 と、環境変数の表)。`examples/settings.json` で手で hook を登録している場合は、プラグインと重ねると hook が 2 回動くので、どちらか一方にしてください。
+
+試すだけなら、入れずに 1 回だけ読み込むこともできます。
+
+```bash
+git clone https://github.com/NoppoSan/prompt-delivery-canary
+claude --plugin-dir ./prompt-delivery-canary
+```
+
+バージョンの履歴は [CHANGELOG.md](CHANGELOG.md) にあります(0.1.0 = 手で入れる版、0.2.0 = プラグイン化)。
+
 ## 先に: resume でフラグを渡さないと、最初の圧縮で system prompt が消える
 
 自作ラッパー(Claude Code を `claude -p` で呼ぶ常駐のバックエンド)で、2 回目からは `--resume <session-id>` で続ける構成で、resume の時に `--system-prompt-file` を渡していないなら、現行の Claude Code(2.1.332 で確認)でも最初の圧縮で system prompt が消えます。圧縮の後にフラグを付けて resume し直しても、次の圧縮までは戻りませんでした。
@@ -41,17 +63,23 @@
 | `hooks/pre_compact_recite.sh` | PreCompact。要約に仕様アンカーのバージョンと受け入れ条件を原文のまま残し、カナリア語は残さないよう、要約への指示を出す |
 | `hooks/post_compact_check.sh` | PostCompact。`compact_summary` の字数を記録し、閾値(既定 2,000 字)未満なら警告を stderr とログに出す |
 | `bin/check_canary.sh` | ラッパー側で、返事の 1 行目と期待値を照合する例 |
-| `examples/settings.json` | 3 つの hook の設定 |
+| `.claude-plugin/plugin.json` | プラグインのマニフェスト(0.2.0) |
+| `.claude-plugin/marketplace.json` | このリポジトリをマーケットプレイスとして追加するための一覧 |
+| `hooks/hooks.json` | プラグインの hook の定義。上の 3 つのスクリプトを `${CLAUDE_PLUGIN_ROOT}` から呼ぶ |
+| `skills/canary-doctor/SKILL.md` | 導入の手伝いと、照合が失敗した時の切り分け。判定はしない |
+| `examples/settings.json` | プラグインを使わない場合の、3 つの hook の設定 |
 | `templates/spec_anchor.md` | 仕様アンカーの雛形。`anchor-version:` と `canary:` の行と、ゴール・受け入れ条件・制約だけ |
 | `templates/progress_log.md` | 動く状態を書く、日付つきの進捗ログの規約 |
 | `docs/recite_after_compact.md` | 圧縮の後に仕様の要点を言わせて原文と比べる手順 |
 | `TESTING.md` | 手元で動かした結果 |
 
+プラグインの `hooks/hooks.json` は、スクリプトを `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<名前>.sh"` の形で呼びます。スクリプトはリポジトリに実行権限なし(100644)で入っているので、`bash` を前に付けて権限に頼らないようにしています。手で入れる場合のパスとスクリプトの中身は 0.1.0 から変えていません。
+
 hook は bash と sed で動きます。`jq` があれば stdin の JSON を `jq` で読みます。`post_compact_check.sh` は字数を数えるのに `jq` か `python3` を使います。テストは `jq` の無い環境で行ったので、`jq` の経路は未検証です。
 
 ## 使い方
 
-1. `hooks/` をプロジェクトに置き、`examples/settings.json` の中身をプロジェクトの `.claude/settings.json` に足す
+1. プラグインで入れる(上の「導入」)。プラグインを使わない場合は、`hooks/` をプロジェクトに置き、`examples/settings.json` の中身をプロジェクトの `.claude/settings.json` に足す
 2. `templates/spec_anchor.md` を元に仕様アンカーを書く。`--system-prompt-file` で渡すなら、ファイルはプロジェクトの外に置く(中にあるとモデルが読んで答えられる)。置き場所は環境変数 `SPEC_ANCHOR` で hook に教える。CLAUDE.md に書く方式なら `SPEC_ANCHOR=<プロジェクト>/CLAUDE.md`
 3. ラッパーで、返事を受け取った後に照合する
 

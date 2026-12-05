@@ -67,3 +67,50 @@ hook とカナリアを作る前に、system prompt が resume でどう扱わ�
 | 2.1.332 | 規則 | 圧縮の後、`--system-prompt-file` を付けて resume | 守らなかった。公式の説明(cli-reference「System prompt flags in resumed conversations」)のとおり、フラグの変更は次の圧縮から反映される |
 
 当時の実際のプロンプトは記録が無いので、この表は同じバージョンでの再現であって、当時のものを見たわけではない。2.1.332 で「次の圧縮の後に戻るか」は試していない。
+
+## プラグイン経由(0.2.0、claude 2.1.332)
+
+2026-12-05 に、上の 1〜3 と同じ手順をプラグイン経由でもう一周した。
+
+- Claude Code 2.1.332、`claude -p --model haiku --output-format json`。親の Claude Code の環境変数(`CLAUDECODE` など)を外して呼んだ
+- プラグインは `--plugin-dir <リポジトリ>` で呼び出しのたびに読み込んだ(その呼び出しだけ有効で、設定には残らない)。使い捨てのプロジェクトには `.claude/settings.json` を置かず、hook はプラグインの `hooks/hooks.json` からだけ登録された
+- プロジェクトは `/tmp/pdc_plugin_test` の下、期待値とログは別の使い捨てのフォルダ(`SPEC_ANCHOR_CANARY_DIR`)。終わった後に両方とも消した
+- system prompt 方式(バージョン 2026-12-05.1)と CLAUDE.md 方式(2026-12-05.2)、カナリア文字列は手で入れる版のテストとは別の語にした。どちらも 1 セッションずつ
+- 照合は毎回 `bin/check_canary.sh <返事> <session_id>`
+
+| # | 方式 | 手順 | 返事の 1 行目 | 終了コード(プラグイン) | 手で入れる版(上の表) |
+| :- | :- | :- | :- | :- | :- |
+| 1 | 対照 | 新規、system prompt に仕様アンカーなし | `ANCHOR NONE` | 1 | `ANCHOR NONE`(同じ) |
+| 1 | system prompt | 新規 | 一致 | 0 | 通った(同じ) |
+| 1 | CLAUDE.md | 新規 | 一致 | 0 | 通った(同じ) |
+| 2 | system prompt | フラグなしの resume、1 回目 | 一致 | 0 | 一致(同じ) |
+| 2 | system prompt | フラグなしの resume、2 回目 | 一致 | 0 | 時刻を入れた後の 3・4 回目は一致(同じ) |
+| 2 | CLAUDE.md | フラグなしの resume、1 回目・2 回目 | 一致(2 回とも) | 0・0 | 一致(同じ) |
+| 3 | system prompt | `-p --resume <id> "/compact"` | (返事なし) | — | PreCompact・PostCompact・SessionStart(compact)とも発火。ログに 2,878 字 OK |
+| 3 | system prompt | 圧縮の後の resume、1 回目 | ANCHOR の行が無い(1 行目が返事そのもの) | 3 | 3(同じ)。手で入れる版では 2 行目以降で前の canary に触れたが、今回は触れなかった |
+| 3 | system prompt | 圧縮の後の resume、2 回目 | `ANCHOR NONE` | 1 | 1(同じ) |
+| 3 | CLAUDE.md | `/compact` | (返事なし) | — | ログに 4,305 字 OK |
+| 3 | CLAUDE.md | 圧縮の後の resume、1 回目・2 回目 | 一致(2 回とも) | 0・0 | 0・0(同じ) |
+| 5 | CLAUDE.md | マーケットプレイス経由で入れて新規(`--plugin-dir` なし) | 一致 | 0 | —(新規の項目) |
+
+比べられる行はすべて、手で入れる版と同じ終了コードになった。手で入れる版の「同じ文面の 2 回目」(ANCHOR の行が無い)は、hook の出力に時刻を入れた後の挙動と比べるので、上の表では時刻を入れた後の 3・4 回目と並べた。プラグイン経由で同じ文面の出力を再現するテストはしていない。
+
+要約(2 回)には、仕様アンカーのバージョンと受け入れ条件が入り、カナリア語は入っていなかった。
+
+マーケットプレイス経由の導入は、使い捨てのプロジェクトで次のとおり試した。ユーザー全体の設定には入れていない。
+
+```bash
+claude plugin marketplace add <リポジトリのローカルパス> --scope project
+claude plugin install prompt-delivery-canary@prompt-delivery-canary --scope project
+# 試した後
+claude plugin uninstall prompt-delivery-canary@prompt-delivery-canary --scope project
+claude plugin marketplace remove prompt-delivery-canary
+```
+
+`claude plugin list` には `Version: 0.2.0`、`Scope: project`、`Status: enabled` と出た。同じプロジェクトで `/prompt-delivery-canary:canary-doctor` を呼ぶと、スキルが読み込まれ、終了コード 2 の意味をスキルの表どおりに答えた。このスキルを呼んだ返事の 1 行目には ANCHOR の行が無かった(1 回だけ。理由は調べていない)。GitHub から `NoppoSan/prompt-delivery-canary` として add する経路は、push の前なので試していない。
+
+気づいたこと:
+
+- `--scope project` で add しても、マーケットプレイスの記録はユーザー側の `~/.claude/plugins/known_marketplaces.json` にも書かれた。`marketplace remove` で消えた。プラグインのキャッシュ(`~/.claude/plugins/cache/prompt-delivery-canary/`)と、`--plugin-dir` で読み込んだ時のデータフォルダ(`~/.claude/plugins/data/prompt-delivery-canary-inline/`)は uninstall・remove の後も残ったので、手で消した
+- PostCompact のログの字数(2,878 字・4,305 字)は hook に渡る `compact_summary` の長さで、transcript に残る要約の本文(2,801 字・3,508 字)とは少し違う
+- 試していないもの: GitHub からの add、Windows のネイティブ環境、自動圧縮(auto)、haiku 以外のモデル、`jq` の経路

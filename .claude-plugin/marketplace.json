@@ -1,0 +1,15 @@
+{
+  "name": "prompt-delivery-canary",
+  "description": "Marketplace for the prompt-delivery-canary plugin.",
+  "owner": {
+    "name": "NoppoSan",
+    "url": "https://github.com/NoppoSan"
+  },
+  "plugins": [
+    {
+      "name": "prompt-delivery-canary",
+      "source": "./",
+      "description": "Hooks that check whether your system prompt or CLAUDE.md actually reaches the model after start, resume and compaction."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# 変更履歴
+
+## 0.2.0(2026-12-05)
+
+プラグイン化した。このリポジトリの初めてのリリース。
+
+- `.claude-plugin/plugin.json` と `.claude-plugin/marketplace.json` を追加。`claude plugin marketplace add NoppoSan/prompt-delivery-canary` の後、`claude plugin install prompt-delivery-canary@prompt-delivery-canary` で入る
+- `hooks/hooks.json` を追加。0.1.0 と同じ 3 つのスクリプトを `${CLAUDE_PLUGIN_ROOT}` から呼ぶ。スクリプトの場所と中身は変えていない
+- スキル `canary-doctor` を追加。導入の手伝いと、照合が失敗した時の切り分けだけを受け持つ。判定は hook と `bin/check_canary.sh` が行う
+- プラグイン経由で一周したテストの結果を TESTING.md に追記(Claude Code 2.1.332)
+
+## 0.1.0
+
+手で入れる版。`hooks/` をプロジェクトに置き、`examples/settings.json` の中身を `.claude/settings.json` に足して使う。この版にはタグもマニフェストも無く、0.1.0 は後から付けた呼び名。手で入れる手順は 0.2.0 でもそのまま使える。

@@ -1,0 +1,13 @@
+{
+  "name": "prompt-delivery-canary",
+  "version": "0.2.0",
+  "description": "Hooks that check whether your system prompt or CLAUDE.md actually reaches the model after start, resume and compaction, using a version string and a canary word.",
+  "author": {
+    "name": "NoppoSan",
+    "url": "https://github.com/NoppoSan"
+  },
+  "homepage": "https://github.com/NoppoSan/prompt-delivery-canary",
+  "repository": "https://github.com/NoppoSan/prompt-delivery-canary",
+  "license": "MIT",
+  "keywords": ["hooks", "system-prompt", "resume", "compaction", "canary"]
+}
