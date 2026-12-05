@@ -148,3 +148,20 @@ claude plugin marketplace remove prompt-delivery-canary
 `claude plugin validate`: 2.1.337 では `validate .` は通る(exit 0)が、`bin/` にファイルがあるという警告が出て、`validate . --strict` は失敗した(exit 1)。2.1.332 では `--strict` でも通っていた。changelog の 2.1.336 にこの警告の追加が書かれている。
 
 試していないもの: ターミナルの対話モード(`-p` でない)での SessionStart の発火、マーケットプレイス経由の導入、`/plugin install <git のアドレス>`(2.1.337 で追加。push の前なので試せない)、自動圧縮(auto)、haiku 以外のモデル、`jq` の経路。
+
+## 対話モード(ターミナル)での手動テスト(0.2.0、claude 2.1.337、2026-12-05)
+
+`-p` では試せない対話モードで、プラグインを `--plugin-dir` で読み込み、オペレーターが手で一周した。モデルは haiku。仕様アンカーはプロジェクトの外に置き、system prompt 方式は `--system-prompt-file` を起動の時だけ渡した。判定はトランスクリプトの SessionStart の添付と、返事の 1 行目と、期待値の tsv で行った。
+
+| # | 方式 | 手順 | SessionStart | 返事の 1 行目 | 判定 |
+| :- | :- | :- | :- | :- | :- |
+| A | system prompt | 起動 | startup | 一致 | 通った |
+| B | system prompt | `--continue` で再開、1 ターン目 | resume | 一致 | 通った(2.1.337 は圧縮まで記録されたプロンプトを使う) |
+| B | system prompt | 同じセッションの 2 ターン目 | (発火しない) | 普段の返事 | 期待どおり |
+| C | system prompt | `--continue` → `/compact` → 一言 | resume → compact | `ANCHOR NONE` | 期待どおり(圧縮でシステムプロンプトが消えたことを検出) |
+| C | — | PostCompact | — | 2,465 字 OK | 通った |
+| D | CLAUDE.md | 起動 | startup | 一致 | 通った |
+| D | CLAUDE.md | `--continue` → `/compact` → 一言 | resume → compact | 一致 | 通った(CLAUDE.md は圧縮の後に読み直される) |
+| D | — | PostCompact | — | 3,315 字 OK | 通った |
+
+対話モードでも、プラグインの SessionStart は起動・再開・圧縮のすべてで発火した。結果は `-p` でのマトリクスと同じ。
