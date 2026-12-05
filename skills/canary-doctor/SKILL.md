@@ -5,9 +5,9 @@ description: prompt-delivery-canary の導入を手伝い、カナリアの照�
 
 # canary-doctor
 
-このスキルは検証をしません。届いたかどうかの判定は、プラグインの hook(SessionStart・PreCompact・PostCompact)と `bin/check_canary.sh` が行います。このスキルが受け持つのは、導入時の設定の手伝いと、照合が失敗した時の切り分けだけです。判定の結果をこのスキルで言い換えたり、上書きしたりしないでください。
+このスキルは検証をしません。届いたかどうかの判定は、プラグインの hook(SessionStart・PreCompact・PostCompact)と `scripts/check_canary.sh` が行います。このスキルが受け持つのは、導入時の設定の手伝いと、照合が失敗した時の切り分けだけです。判定の結果をこのスキルで言い換えたり、上書きしたりしないでください。
 
-プラグインの場所は `${CLAUDE_PLUGIN_ROOT}` です。hook のスクリプトは `hooks/`、照合の例は `bin/check_canary.sh`、雛形は `templates/` にあります。
+プラグインの場所は `${CLAUDE_PLUGIN_ROOT}` です。hook のスクリプトは `hooks/`、照合の例は `scripts/check_canary.sh`、雛形は `templates/` にあります。
 
 ## 導入の手伝い
 
@@ -48,7 +48,7 @@ canary: kingfisher-0417
 
 ## 終了コードの読み方
 
-`bin/check_canary.sh <返事のファイル> [session_id]` は、返事の 1 行目と期待値ファイルの最後の行(session_id を渡せばその行)を比べます。
+`scripts/check_canary.sh <返事のファイル> [session_id]` は、返事の 1 行目と期待値ファイルの最後の行(session_id を渡せばその行)を比べます。
 
 | 終了コード | 意味 |
 | :- | :- |

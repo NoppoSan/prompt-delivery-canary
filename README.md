@@ -17,7 +17,7 @@ claude plugin marketplace add NoppoSan/prompt-delivery-canary
 claude plugin install prompt-delivery-canary@prompt-delivery-canary
 ```
 
-3 つの hook(SessionStart・PreCompact・PostCompact)が有効になり、導入と故障の切り分けを手伝うスキル `/prompt-delivery-canary:canary-doctor` が入ります。照合をするのは hook と `bin/check_canary.sh` で、スキルは判定をしません。既定ではユーザー全体(user scope)に入ります。一つのプロジェクトだけで使うなら `--scope project` を付けます。
+3 つの hook(SessionStart・PreCompact・PostCompact)が有効になり、導入と故障の切り分けを手伝うスキル `/prompt-delivery-canary:canary-doctor` が入ります。照合をするのは hook と `scripts/check_canary.sh` で、スキルは判定をしません。既定ではユーザー全体(user scope)に入ります。一つのプロジェクトだけで使うなら `--scope project` を付けます。
 
 入れた後に、仕様アンカーを書いて環境変数 `SPEC_ANCHOR` で場所を教えます(下の「使い方」の 2・3 と、環境変数の表)。`examples/settings.json` で手で hook を登録している場合は、プラグインと重ねると hook が 2 回動くので、どちらか一方にしてください。
 
@@ -62,7 +62,7 @@ claude --plugin-dir ./prompt-delivery-canary
 | `hooks/session_start_canary.sh` | SessionStart(startup・resume・compact)。仕様アンカーからバージョンを読んでコンテキストに渡し、次の返事の 1 行目を `ANCHOR <版> <カナリア語>` にするよう求める。期待値はプロジェクトの外に書く |
 | `hooks/pre_compact_recite.sh` | PreCompact。要約に仕様アンカーのバージョンと受け入れ条件を原文のまま残し、カナリア語は残さないよう、要約への指示を出す |
 | `hooks/post_compact_check.sh` | PostCompact。`compact_summary` の字数を記録し、閾値(既定 2,000 字)未満なら警告を stderr とログに出す |
-| `bin/check_canary.sh` | ラッパー側で、返事の 1 行目と期待値を照合する例 |
+| `scripts/check_canary.sh` | ラッパー側で、返事の 1 行目と期待値を照合する例 |
 | `.claude-plugin/plugin.json` | プラグインのマニフェスト(0.2.0) |
 | `.claude-plugin/marketplace.json` | このリポジトリをマーケットプレイスとして追加するための一覧 |
 | `hooks/hooks.json` | プラグインの hook の定義。上の 3 つのスクリプトを `${CLAUDE_PLUGIN_ROOT}` から呼ぶ |
@@ -85,7 +85,7 @@ hook は bash と sed で動きます。`jq` があれば stdin の JSON を `jq
 
 ```bash
 claude -p --resume "$SID" "$PROMPT" > reply.txt
-bin/check_canary.sh reply.txt "$SID"
+scripts/check_canary.sh reply.txt "$SID"
 # 0 一致 / 1 ANCHOR NONE / 2 版が違う / 3 その他の不一致 / 4 期待値が無い
 ```
 
@@ -140,7 +140,7 @@ hook の文面は、指示ではなく「このプロジェクトの決まり」
 
 hook 自体も内容をモデルに渡す経路の一つなので、同じように止まりえます。`-p` で呼ぶラッパーの経路で hook が発火するかは、自分の環境で一度確かめてください(作者の手元の 2.1.332・2.1.337 では発火しました)。`post_compact_check.sh` の stderr は `-p` の返事には出ないので、ログを見ます。短い会話の要約は正常でも短いので、閾値は自分の環境の正常な要約を見て決めてください。要約に指示を足す PreCompact が、要約時の拒否応答(refusal)を増やすか減らすかは試していません。
 
-プラグインの `bin/` は、プラグインが有効な間 Bash の PATH に入ります(2.1.337 で確認)。Bash を使えるセッションのモデルは `check_canary.sh` の場所と、その既定から期待値ファイルの場所を知りえます。期待値ファイル自体はプロジェクトの外にあります。また、`bin/` にファイルがあるため、2.1.336 以降の `claude plugin validate --strict` は失敗します(警告の内容は「claude.ai は `bin/` にファイルのあるプラグインを受け付けない。Claude Code では読み込まれる」)。
+照合のスクリプトは 0.2.0 から `scripts/check_canary.sh` にあります(0.1.0 では `bin/`)。プラグインの `bin/` は有効な間 Bash の PATH に入り(2.1.337 で確認)、2.1.336 以降の `claude plugin validate --strict` と claude.ai は `bin/` のあるプラグインを受け付けないため、移しました。
 
 ## 経緯
 

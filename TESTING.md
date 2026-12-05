@@ -1,5 +1,7 @@
 # テストの記録
 
+> 0.2.0 で照合のスクリプトを `bin/check_canary.sh` から `scripts/check_canary.sh` に移した。下の記録のうち 0.2.0 より前の節にある `bin/` は当時の場所
+
 2026-12-05 に手元で動かした結果です。
 
 - Claude Code 2.1.332、`claude -p --model haiku --output-format json`
@@ -165,3 +167,7 @@ claude plugin marketplace remove prompt-delivery-canary
 | D | — | PostCompact | — | 3,315 字 OK | 通った |
 
 対話モードでも、プラグインの SessionStart は起動・再開・圧縮のすべてで発火した。結果は `-p` でのマトリクスと同じ。
+
+## scripts/ への移動の後の確認(0.2.0、claude 2.1.337、2026-12-05)
+
+照合のスクリプトを `scripts/check_canary.sh` に移した後: `claude plugin validate . --strict` は通過(exit 0)。プラグイン経由の新規セッションで 1 行目が一致し、`scripts/check_canary.sh` が exit 0。作った返事での照合(一致 → 0、`ANCHOR NONE` → 1)も期待どおり。hook のスクリプトは移していないので、それ以外のマトリクスは上の 2.1.337 の結果のまま。

@@ -2,7 +2,7 @@
 # ラッパー側で、返事の 1 行目と期待値を照合する例。
 #
 #   claude -p --resume "$SID" "$PROMPT" > reply.txt
-#   bin/check_canary.sh reply.txt [session_id]
+#   scripts/check_canary.sh reply.txt [session_id]
 #
 # 期待値は hooks/session_start_canary.sh が書いた最後の行(session_id を渡せばその行)。
 # hook は呼び出しの中で期待値を書くので、照合は返事を受け取った後にする。
