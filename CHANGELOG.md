@@ -8,6 +8,7 @@
 - `hooks/hooks.json` を追加。0.1.0 と同じ 3 つのスクリプトを `${CLAUDE_PLUGIN_ROOT}` から呼ぶ。スクリプトの場所と中身は変えていない
 - スキル `canary-doctor` を追加。導入の手伝いと、照合が失敗した時の切り分けだけを受け持つ。判定は hook と `bin/check_canary.sh` が行う
 - プラグイン経由で一周したテストの結果を TESTING.md に追記(Claude Code 2.1.332)
+- 修正: `hooks/*.sh` と `bin/check_canary.sh` に実行権限を付けた(0.1.0 は git に 100644 で入っていたため、`examples/settings.json` どおりに直接呼ぶと Linux / macOS で Permission denied になりえた)
 
 ## 0.1.0
 
