@@ -114,3 +114,37 @@ claude plugin marketplace remove prompt-delivery-canary
 - `--scope project` で add しても、マーケットプレイスの記録はユーザー側の `~/.claude/plugins/known_marketplaces.json` にも書かれた。`marketplace remove` で消えた。プラグインのキャッシュ(`~/.claude/plugins/cache/prompt-delivery-canary/`)と、`--plugin-dir` で読み込んだ時のデータフォルダ(`~/.claude/plugins/data/prompt-delivery-canary-inline/`)は uninstall・remove の後も残ったので、手で消した
 - PostCompact のログの字数(2,878 字・4,305 字)は hook に渡る `compact_summary` の長さで、transcript に残る要約の本文(2,801 字・3,508 字)とは少し違う
 - 試していないもの: GitHub からの add、Windows のネイティブ環境、自動圧縮(auto)、haiku 以外のモデル、`jq` の経路
+
+## プラグイン経由(0.2.0、claude 2.1.337)
+
+2026-12-05 に、上の「プラグイン経由(0.2.0、claude 2.1.332)」と同じ手順を、Claude Code 2.1.337 でもう一周した。2.1.332 の節はそのまま残してある。
+
+- Claude Code 2.1.337(`claude --version` は `2.1.337 (Claude Code)`)、`claude -p --model haiku --output-format json`、`< /dev/null`。親の Claude Code の環境変数(`CLAUDECODE` など)を外して呼んだ
+- プラグインは `--plugin-dir <リポジトリ>` で呼び出しのたびに読み込んだ。使い捨てのプロジェクトには `.claude/settings.json` を置かなかった。マーケットプレイス経由の導入は今回はしていない
+- プロジェクトは `/tmp/pdc337_test` の下(対照・system prompt 方式・CLAUDE.md 方式で別のフォルダ)、期待値とログは同じ下の別のフォルダ(`SPEC_ANCHOR_CANARY_DIR`)。仕様アンカーはどのプロジェクトのフォルダの外にも置いた。終わった後に消した
+- 版は system prompt 方式 2026-12-05.1、CLAUDE.md 方式 2026-12-05.2、対照 2026-12-05.3。カナリア語は前回までと別の語にした。どれも 1 セッションずつ
+- 照合は毎回 `bin/check_canary.sh <返事> <session_id>`
+
+| # | 方式 | 手順 | 返事の 1 行目 | 2.1.337 | 2.1.332 |
+| :- | :- | :- | :- | :- | :- |
+| 1 | 対照 | 新規、system prompt に仕様アンカーなし | `ANCHOR NONE` | 1 | 1(同じ) |
+| 1 | system prompt | 新規 | 一致 | 0 | 0(同じ) |
+| 1 | CLAUDE.md | 新規 | 一致 | 0 | 0(同じ) |
+| 2 | system prompt | フラグなしの resume、1 回目・2 回目 | 一致(2 回とも) | 0・0 | 0・0(同じ) |
+| 2 | CLAUDE.md | フラグなしの resume、1 回目・2 回目 | 一致(2 回とも) | 0・0 | 0・0(同じ) |
+| 3 | system prompt | `-p --resume <id> "/compact"` | (返事なし) | PostCompact のログに 2,005 字 OK | 2,878 字 OK |
+| 3 | system prompt | 圧縮の後の resume、1 回目・2 回目 | `ANCHOR NONE`(2 回とも) | **1・1** | **3・1(変わった)** |
+| 3 | CLAUDE.md | `/compact` | (返事なし) | PostCompact のログに 2,887 字 OK | 4,305 字 OK |
+| 3 | CLAUDE.md | 圧縮の後の resume、1 回目・2 回目 | 一致(2 回とも) | 0・0 | 0・0(同じ) |
+
+**変わった行は一つだけ**: system prompt 方式の圧縮の後の 1 回目が、2.1.332 では ANCHOR の行が無く(3)、2.1.337 では `ANCHOR NONE`(1)になった。どちらも「届いていない」側の結果で、1 回ずつの観察なので、版の違いによるものかモデルの揺れかは区別できない。ほかの行は同じ終了コードになった。
+
+要約(2 回)には、仕様アンカーのバージョンと受け入れ条件(テンプレートの文のまま)が入り、カナリア語は入っていなかった。要約の前にモデルの下書きのメモ(`<analysis>` など)は残っていなかった。transcript の要約の本文は 2,296 字・2,753 字で、PostCompact のログの字数(2,005 字・2,887 字)とは少し違う。2.1.332 のときと同じく、圧縮の後も直前の返事(ANCHOR の行とカナリア語を含む)がそのまま残っていたが、モデルはそれを写さなかった。
+
+フックの発火: どのターンでも、transcript に SessionStart の `hook_success` の添付があった(新規は source=startup、再開は source=resume、`/compact` の呼び出しでは resume と compact の両方)。
+
+プラグインの `bin/` と PATH: プラグインを読み込んだセッション(`--allowedTools Bash`)で `command -v check_canary.sh; echo $PATH` を実行させると、`<リポジトリ>/bin/check_canary.sh` が見つかり、PATH の末尾に `<リポジトリ>/bin` が入っていた。公式ドキュメント(plugins/components の `bin/`)の記述どおり。
+
+`claude plugin validate`: 2.1.337 では `validate .` は通る(exit 0)が、`bin/` にファイルがあるという警告が出て、`validate . --strict` は失敗した(exit 1)。2.1.332 では `--strict` でも通っていた。changelog の 2.1.336 にこの警告の追加が書かれている。
+
+試していないもの: ターミナルの対話モード(`-p` でない)での SessionStart の発火、マーケットプレイス経由の導入、`/plugin install <git のアドレス>`(2.1.337 で追加。push の前なので試せない)、自動圧縮(auto)、haiku 以外のモデル、`jq` の経路。
