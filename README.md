@@ -4,6 +4,8 @@
 > It plants a version string and a canary word in the prompt file, and asks the model to repeat them after every start, resume and compaction.
 > Written after a wrapper passed its system-prompt file only to new sessions, and nobody noticed for 96 days.
 
+English: [README.en.md](README.en.md)
+
 エージェントの実行環境には、どれにも、指示がモデルに届くまでの経路があります。その経路はエラーを出さずに止まることがあります。この原則は実行環境を選びません。ただ、このリポジトリの実装は Claude Code の hooks(SessionStart / PreCompact / PostCompact)用です。ほかの実行環境では試していないので、言えるのは「考え方は移せる」までです。
 
 動作確認環境: Claude Code 2.1.337 で確認(2.1.332 でも確認済み)。PostCompact などの hook は古いバージョンには無い場合がある。
